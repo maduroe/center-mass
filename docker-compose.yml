@@ -1,0 +1,13 @@
+services:
+  center-mass:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_PATH: /app/data/center-mass.db
+    volumes:
+      - center-mass-data:/app/data
+
+volumes:
+  center-mass-data:
