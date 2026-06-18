@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { filterPointsByRange } from "./chart-range";
-import type { WeightPointWithMedian } from "./rolling-median";
+import type { WeightPointWithAverage } from "./rolling-average";
 
-function point(measuredOn: string): WeightPointWithMedian {
+function point(measuredOn: string): WeightPointWithAverage {
   return {
     measuredOn,
     weightKg: 80,
-    rollingMedianKg: 80,
+    rollingAverageKg: 80,
   };
 }
 

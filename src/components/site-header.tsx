@@ -15,7 +15,7 @@ export function SiteHeader() {
         <span>
           <strong className="block text-sm font-semibold">Center Mass</strong>
           <small className="hidden text-xs text-muted-foreground sm:block">
-            Rolling weight median
+            Rolling weight average
           </small>
         </span>
       </Link>

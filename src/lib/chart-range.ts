@@ -1,4 +1,4 @@
-import type { WeightPointWithMedian } from "./rolling-median";
+import type { WeightPointWithAverage } from "./rolling-average";
 
 export const chartRanges = {
   "30d": { label: "Last 30 days", days: 30 },
@@ -11,9 +11,9 @@ export const chartRanges = {
 export type ChartRange = keyof typeof chartRanges;
 
 export function filterPointsByRange(
-  points: WeightPointWithMedian[],
+  points: WeightPointWithAverage[],
   range: ChartRange,
-): WeightPointWithMedian[] {
+): WeightPointWithAverage[] {
   const days = chartRanges[range].days;
 
   if (days === null || points.length === 0) {

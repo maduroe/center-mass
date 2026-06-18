@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     default: "Center Mass",
     template: "%s | Center Mass",
   },
-  description: "Track weight trends with a configurable rolling median.",
+  description: "Track weight trends with a configurable rolling average.",
 };
 
 export default function RootLayout({

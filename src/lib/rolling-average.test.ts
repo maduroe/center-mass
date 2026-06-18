@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import { median, withRollingMedian } from "./rolling-median";
+import { average, withRollingAverage } from "./rolling-average";
 
-describe("median", () => {
-  it("returns the middle value for an odd-sized set", () => {
-    expect(median([82, 80, 81])).toBe(81);
+describe("average", () => {
+  it("averages all values", () => {
+    expect(average([82, 80, 81])).toBe(81);
   });
 
-  it("averages the middle values for an even-sized set", () => {
-    expect(median([80, 84, 82, 81])).toBe(81.5);
+  it("keeps fractional results", () => {
+    expect(average([80, 84, 82, 81])).toBe(81.75);
   });
 
   it("does not mutate its input", () => {
     const values = [3, 1, 2];
 
-    median(values);
+    average(values);
 
     expect(values).toEqual([3, 1, 2]);
   });
 });
 
-describe("withRollingMedian", () => {
+describe("withRollingAverage", () => {
   it("uses the available values until the window is full", () => {
     const points = [
       { measuredOn: "2026-01-01", weightKg: 80 },
@@ -29,16 +29,15 @@ describe("withRollingMedian", () => {
       { measuredOn: "2026-01-04", weightKg: 85 },
     ];
 
-    expect(withRollingMedian(points, 3).map((point) => point.rollingMedianKg)).toEqual([
-      80,
-      81,
-      81,
-      82,
-    ]);
+    const rollingAverages = withRollingAverage(points, 3).map(
+      (point) => point.rollingAverageKg,
+    );
+
+    expect(rollingAverages).toEqual([80, 81, 81, 248 / 3]);
   });
 
   it("rejects invalid window sizes", () => {
-    expect(() => withRollingMedian([], 0)).toThrow(
+    expect(() => withRollingAverage([], 0)).toThrow(
       "Window size must be a positive integer.",
     );
   });

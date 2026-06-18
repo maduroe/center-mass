@@ -1,7 +1,7 @@
 # Center Mass
 
 A small, self-hosted Next.js application for tracking daily weight and viewing a
-rolling median.
+rolling average.
 
 ## Included
 
@@ -10,9 +10,9 @@ rolling median.
 - SQLite persistence through `better-sqlite3`
 - Server actions for adding and deleting entries
 - Configurable rolling-window size
-- Weight and rolling-median chart with selectable time ranges
+- Weight and rolling-average chart with selectable time ranges
 - Full input history
-- Vitest coverage for the median calculations
+- Vitest coverage for the average calculations
 - Docker image and Compose file for home-server deployment
 
 ## Local development
@@ -62,7 +62,7 @@ src/
   app/                 Routes, layout, styles, and server actions
   components/          Forms, chart, and history UI
   db/                  SQLite connection, schema initialization, repositories
-  lib/                 Rolling median and validation
+  lib/                 Rolling average and validation
 data/                   Local SQLite database (gitignored)
 ```
 

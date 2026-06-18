@@ -15,7 +15,7 @@ import {
 import { WeightChart } from "@/components/weight-chart";
 import { WeightEntryForm } from "@/components/weight-entry-form";
 import { getRollingWindowSize, listWeightEntries } from "@/db/weights";
-import { withRollingMedian } from "@/lib/rolling-median";
+import { withRollingAverage } from "@/lib/rolling-average";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
   const params = await searchParams;
   const entries = listWeightEntries("asc");
   const windowSize = getRollingWindowSize();
-  const chartPoints = withRollingMedian(entries, windowSize);
+  const chartPoints = withRollingAverage(entries, windowSize);
   const latest = chartPoints.at(-1);
 
   return (
@@ -46,9 +46,9 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
           </strong>
         </div>
         <div className="border-b bg-accent/70 p-5 sm:border-r sm:border-b-0">
-          <span className="text-xs text-muted-foreground">Current median</span>
+          <span className="text-xs text-muted-foreground">Current average</span>
           <strong className="mt-2 block whitespace-nowrap text-lg">
-            {latest ? `${latest.rollingMedianKg.toFixed(1)} kg` : "No data"}
+            {latest ? `${latest.rollingAverageKg.toFixed(1)} kg` : "No data"}
           </strong>
         </div>
         <div className="p-5">
@@ -90,7 +90,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
             <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-primary">
               Smoothing
             </p>
-            <CardTitle className="text-xl">Median settings</CardTitle>
+            <CardTitle className="text-xl">Average settings</CardTitle>
             <CardDescription>
             Each point uses up to the latest {windowSize} measurements, including
             itself.

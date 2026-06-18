@@ -36,9 +36,9 @@ import {
   type ChartRange,
   filterPointsByRange,
 } from "@/lib/chart-range";
-import type { WeightPointWithMedian } from "@/lib/rolling-median";
+import type { WeightPointWithAverage } from "@/lib/rolling-average";
 
-type ChartPoint = WeightPointWithMedian & {
+type ChartPoint = WeightPointWithAverage & {
   label: string;
 };
 
@@ -47,8 +47,8 @@ const chartConfig = {
     label: "Weight",
     color: "var(--chart-1)",
   },
-  rollingMedianKg: {
-    label: "Rolling median",
+  rollingAverageKg: {
+    label: "Rolling average",
     color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
@@ -65,7 +65,7 @@ export function WeightChart({
   points,
   windowSize,
 }: {
-  points: WeightPointWithMedian[];
+  points: WeightPointWithAverage[];
   windowSize: number;
 }) {
   const [range, setRange] = useState<ChartRange>("90d");
@@ -95,7 +95,7 @@ export function WeightChart({
   }));
   const weights = visiblePoints.flatMap((point) => [
     point.weightKg,
-    point.rollingMedianKg,
+    point.rollingAverageKg,
   ]);
   const minimum = Math.floor(Math.min(...weights) - 1);
   const maximum = Math.ceil(Math.max(...weights) + 1);
@@ -159,7 +159,7 @@ export function WeightChart({
                     <span className="text-muted-foreground">
                       {name === "weightKg"
                         ? "Weight"
-                        : `${windowSize}-entry median`}
+                        : `${windowSize}-entry average`}
                     </span>
                     <span className="font-mono font-medium tabular-nums text-foreground">
                       {Number(value).toFixed(1)} kg
@@ -182,8 +182,8 @@ export function WeightChart({
           />
           <Line
             type="monotone"
-            dataKey="rollingMedianKg"
-            stroke="var(--color-rollingMedianKg)"
+            dataKey="rollingAverageKg"
+            stroke="var(--color-rollingAverageKg)"
             strokeWidth={3}
             dot={false}
             activeDot={{ r: 5 }}
