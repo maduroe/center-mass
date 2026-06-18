@@ -6,6 +6,8 @@ const root = process.cwd();
 const standaloneRoot = path.join(root, ".next", "standalone");
 const serverPath = path.join(standaloneRoot, "server.js");
 
+process.env.DATABASE_PATH ??= path.join(root, "data", "center-mass.db");
+
 if (!existsSync(serverPath)) {
   console.error("No production build found. Run `npm run build` first.");
   process.exit(1);
