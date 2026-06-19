@@ -28,11 +28,9 @@ export function WeightEntryForm() {
           <Input
             id="weightKg"
             name="weightKg"
-            type="number"
-            min="0.1"
-            max="500"
-            step="0.1"
+            type="text"
             inputMode="decimal"
+            pattern="[0-9]+([.,][0-9]+)?"
             placeholder="80.5"
             className="h-10"
             required
