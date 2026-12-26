@@ -1,5 +1,6 @@
 services:
   center-mass:
+    image: ghcr.io/maduroe/center-mass:main
     build: .
     restart: unless-stopped
     ports:

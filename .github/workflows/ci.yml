@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+# One at a time, so an older build never replaces a newer one.
+concurrency: ci-${{ github.ref }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      - run: docker compose build
+      - name: Check that the app starts
+        run: |
+          docker compose up --detach
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000 ||
+            { docker compose logs; exit 1; }
+
+      # The server picks this up; see scripts/update-server.sh.
+      - name: Publish
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+          docker compose push
