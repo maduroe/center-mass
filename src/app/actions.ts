@@ -6,15 +6,21 @@ import {
   countEntriesOn,
   createWeightEntry,
   deleteWeightEntry,
+  getGoal,
+  getRollingWindowSize,
+  listWeightEntries,
   restoreWeightEntry,
+  updateGoal,
   updateRollingWindowSize,
   updateWeightEntry,
   type WeightEntry,
 } from "@/db/weights";
 import { formatDate } from "@/lib/dates";
+import { withRollingAverage } from "@/lib/rolling-average";
 import {
   deletedEntrySchema,
   entryIdSchema,
+  goalSchema,
   settingsSchema,
   weightEntrySchema,
 } from "@/lib/validation";
@@ -81,6 +87,35 @@ export async function saveSettings(
   revalidatePath("/");
 
   return { status: "success", message: "Window updated." };
+}
+
+export async function saveGoal(formData: FormData): Promise<FormState> {
+  const result = goalSchema.safeParse({
+    weightKg: readString(formData, "weightKg"),
+  });
+
+  if (!result.success) {
+    return { status: "error", message: result.error.issues[0].message };
+  }
+
+  const { weightKg } = result.data;
+
+  // Saving the same goal again must not move its starting point.
+  if (getGoal()?.weightKg !== weightKg) {
+    const current = withRollingAverage(
+      listWeightEntries("asc"),
+      getRollingWindowSize(),
+    ).at(-1);
+    updateGoal({ weightKg, startKg: current?.rollingAverageKg ?? null });
+    revalidatePath("/");
+  }
+
+  return { status: "success", message: "Goal saved." };
+}
+
+export async function removeGoal(): Promise<void> {
+  updateGoal(null);
+  revalidatePath("/");
 }
 
 export async function editWeightEntry(

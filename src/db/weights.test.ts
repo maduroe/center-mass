@@ -4,8 +4,10 @@ import { database } from "./database";
 import {
   createWeightEntry,
   deleteWeightEntry,
+  getGoal,
   listWeightEntries,
   restoreWeightEntry,
+  updateGoal,
   updateWeightEntry,
 } from "./weights";
 
@@ -47,5 +49,17 @@ describe("deleting and restoring", () => {
 
   it("returns null when the entry is already gone", () => {
     expect(deleteWeightEntry(999_999)).toBeNull();
+  });
+});
+
+describe("goal", () => {
+  it("can be set and removed", () => {
+    expect(getGoal()).toBeNull();
+
+    updateGoal({ weightKg: 75, startKg: 77.5 });
+    expect(getGoal()).toEqual({ weightKg: 75, startKg: 77.5 });
+
+    updateGoal(null);
+    expect(getGoal()).toBeNull();
   });
 });

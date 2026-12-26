@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { Goal } from "../lib/goal";
+
 import { database } from "./database";
 
 export type WeightEntry = {
@@ -115,4 +117,22 @@ export function updateRollingWindowSize(rollingWindowSize: number): void {
   database
     .prepare("UPDATE settings SET rolling_window_size = ? WHERE id = 1")
     .run(rollingWindowSize);
+}
+
+export function getGoal(): Goal | null {
+  const row = database
+    .prepare("SELECT goal_weight_kg, goal_start_kg FROM settings WHERE id = 1")
+    .get() as { goal_weight_kg: number | null; goal_start_kg: number | null };
+
+  return row.goal_weight_kg === null
+    ? null
+    : { weightKg: row.goal_weight_kg, startKg: row.goal_start_kg };
+}
+
+export function updateGoal(goal: Goal | null): void {
+  database
+    .prepare(
+      "UPDATE settings SET goal_weight_kg = ?, goal_start_kg = ? WHERE id = 1",
+    )
+    .run(goal?.weightKg ?? null, goal?.startKg ?? null);
 }

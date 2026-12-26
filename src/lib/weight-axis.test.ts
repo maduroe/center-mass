@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { weightAxis } from "./weight-axis";
+import { weightAxis, weightAxisWithGoal } from "./weight-axis";
 
 describe("weightAxis", () => {
   it("fits a narrow range closely instead of padding a kilo each side", () => {
@@ -36,5 +36,18 @@ describe("weightAxis", () => {
       expect(value).toBeGreaterThanOrEqual(domain[0]);
       expect(value).toBeLessThanOrEqual(domain[1]);
     }
+  });
+});
+
+describe("weightAxisWithGoal", () => {
+  it("makes room for a goal near the data", () => {
+    const axis = weightAxisWithGoal([78, 81], 77);
+
+    expect(axis?.domain[0]).toBeLessThan(77);
+    expect(axis?.domain[1]).toBeGreaterThan(81);
+  });
+
+  it("leaves out a goal that would squeeze the data", () => {
+    expect(weightAxisWithGoal([78, 81], 70)).toBeNull();
   });
 });

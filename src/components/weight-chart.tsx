@@ -5,6 +5,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   XAxis,
   YAxis,
 } from "recharts";
@@ -42,7 +43,7 @@ import {
 import { formatDate, fromDayNumber, toDayNumber } from "@/lib/dates";
 import type { WeightPointWithAverage } from "@/lib/rolling-average";
 import { useToday } from "@/lib/use-today";
-import { weightAxis } from "@/lib/weight-axis";
+import { weightAxis, weightAxisWithGoal } from "@/lib/weight-axis";
 
 type ChartPoint = WeightPointWithAverage & {
   day: number;
@@ -62,9 +63,11 @@ const chartConfig = {
 export function WeightChart({
   points,
   windowSize,
+  goalKg,
 }: {
   points: WeightPointWithAverage[];
   windowSize: number;
+  goalKg?: number;
 }) {
   const today = useToday();
   const [range, setRange] = useState<ChartRange>("90d");
@@ -98,9 +101,14 @@ export function WeightChart({
     ...point,
     day: toDayNumber(point.measuredOn),
   }));
-  const yAxis = weightAxis(
-    visiblePoints.flatMap((point) => [point.weightKg, point.rollingAverageKg]),
-  );
+  const weights = visiblePoints.flatMap((point) => [
+    point.weightKg,
+    point.rollingAverageKg,
+  ]);
+  const goalAxis =
+    goalKg === undefined ? null : weightAxisWithGoal(weights, goalKg);
+  const yAxis = goalAxis ?? weightAxis(weights);
+  const goalIsBelow = goalKg !== undefined && goalKg < weights[0];
   const lastWeighIn = points.at(-1)!.measuredOn;
 
   return (
@@ -109,6 +117,12 @@ export function WeightChart({
         <p className="text-xs text-muted-foreground">
           Showing {visiblePoints.length} of {points.length}{" "}
           {points.length === 1 ? "day" : "days"} with weigh-ins
+          {goalKg !== undefined && !goalAxis && visiblePoints.length > 0 && (
+            <>
+              . Your goal of {goalKg.toFixed(1)} kg is{" "}
+              {goalIsBelow ? "below" : "above"} this view.
+            </>
+          )}
         </p>
         <Select
           value={range}
@@ -205,6 +219,21 @@ export function WeightChart({
                 />
               }
             />
+            {goalAxis && goalKg !== undefined && (
+              <ReferenceLine
+                y={goalKg}
+                stroke="var(--foreground)"
+                strokeOpacity={0.6}
+                strokeDasharray="6 4"
+                label={{
+                  value: `Goal ${goalKg.toFixed(1)} kg`,
+                  // On the side facing away from the data.
+                  position: goalIsBelow ? "insideTopLeft" : "insideBottomLeft",
+                  fill: "var(--foreground)",
+                  fontSize: 12,
+                }}
+              />
+            )}
             <ChartLegend content={<ChartLegendContent />} />
             <Line
               type="linear"

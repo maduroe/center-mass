@@ -52,3 +52,17 @@ export function weightAxis(
   // dead band above or below the lines.
   return { domain: [low, high], ticks, decimals };
 }
+
+/**
+ * The axis for the data plus a goal line, or null when the goal is so far
+ * away that showing it would squeeze the data into less than half the chart.
+ */
+export function weightAxisWithGoal(
+  values: number[],
+  goalKg: number,
+): WeightAxis | null {
+  const span = ({ domain }: WeightAxis) => domain[1] - domain[0];
+  const withGoal = weightAxis([...values, goalKg]);
+
+  return span(withGoal) <= span(weightAxis(values)) * 2 ? withGoal : null;
+}

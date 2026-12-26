@@ -4,6 +4,7 @@ import { EditEntryDialog } from "@/components/edit-entry-dialog";
 import { Button } from "@/components/ui/button";
 import type { WeightEntry } from "@/db/weights";
 import { formatDate } from "@/lib/dates";
+import { formatChange, roundKg } from "@/lib/format-weight";
 import { recentWithChange } from "@/lib/recent-entries";
 
 function Change({ changeKg }: { changeKg: number | null }) {
@@ -11,7 +12,7 @@ function Change({ changeKg }: { changeKg: number | null }) {
     return <span className="text-xs text-muted-foreground">First entry</span>;
   }
 
-  const rounded = Math.round(changeKg * 10) / 10;
+  const rounded = roundKg(changeKg);
 
   if (rounded === 0) {
     return (
@@ -27,8 +28,7 @@ function Change({ changeKg }: { changeKg: number | null }) {
   return (
     <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
       <Icon className="size-3.5" aria-hidden="true" />
-      {rounded > 0 ? "+" : "−"}
-      {Math.abs(rounded).toFixed(1)} kg
+      {formatChange(changeKg)}
     </span>
   );
 }

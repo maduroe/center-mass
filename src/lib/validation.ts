@@ -2,6 +2,15 @@ import { z } from "zod";
 
 import { addDays, isValidIsoDate, utcToday } from "./dates";
 
+const weightField = z.preprocess(
+  (value) =>
+    typeof value === "string" ? value.trim().replace(",", ".") : value,
+  z.coerce
+    .number("Enter your weight as a number, like 80.5.")
+    .positive("Weight must be greater than zero.")
+    .max(500, "Weight must be 500 kg or less."),
+);
+
 export const weightEntrySchema = z.object({
   measuredOn: z
     .string()
@@ -12,16 +21,11 @@ export const weightEntrySchema = z.object({
       (value) => value <= addDays(utcToday(), 1),
       "The measurement date cannot be in the future.",
     ),
-  weightKg: z.preprocess(
-    (value) =>
-      typeof value === "string" ? value.trim().replace(",", ".") : value,
-    z.coerce
-      .number("Enter your weight as a number, like 80.5.")
-      .positive("Weight must be greater than zero.")
-      .max(500, "Weight must be 500 kg or less."),
-  ),
+  weightKg: weightField,
   note: z.string().trim().max(280, "Notes are limited to 280 characters."),
 });
+
+export const goalSchema = z.object({ weightKg: weightField });
 
 export const settingsSchema = z.object({
   rollingWindowSize: z.coerce
