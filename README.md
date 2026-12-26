@@ -44,13 +44,64 @@ npm run test:watch # Run unit tests in watch mode
 
 ## Home-server deployment
 
+Merging to `main` publishes a new Docker image through
+[GitHub Actions](.github/workflows/ci.yml). The server checks for it every 5
+minutes, saves a copy of the database in `backups/`, and restarts the app.
+
+To set it up on a server with Docker and its Compose plugin, as root:
+
 ```bash
-docker compose up -d --build
+git clone https://github.com/maduroe/center-mass.git /opt/center-mass
+/opt/center-mass/scripts/update-server.sh
 ```
+
+Then add this line with `crontab -e`:
+
+```cron
+*/5 * * * * /opt/center-mass/scripts/update-server.sh 2>&1 | logger -t center-mass
+```
+
+If the download is refused, make the package public on GitHub: your profile →
+Packages → center-mass → Package settings → Change visibility.
+
+**Moving an existing installation**
+
+- Already running with Docker Compose from a checkout of this repository: run
+  `git pull` in that folder and use it instead of `/opt/center-mass`, so the app
+  keeps its data.
+- Running without Docker: stop the app, and copy its database after cloning and
+  before the first update:
+
+  ```bash
+  cd /opt/center-mass
+  (cd /path/to/old/data && tar -c center-mass.db*) |
+    docker compose run --rm -T center-mass tar -x -C data
+  ```
+
+**When something goes wrong**
+
+- `journalctl -t center-mass` shows what the updates did, and
+  `docker compose logs` what the app says.
+- To undo a change, revert its pull request. That deploys like any other change.
+- To put a database copy back:
+
+  ```bash
+  cd /opt/center-mass
+  docker compose stop
+  docker compose run --rm -T center-mass \
+    sh -c 'rm -f data/center-mass.db* && cat > data/center-mass.db' < backups/FILE.db
+  docker compose up --detach
+  ```
+
+  Do this too if an update keeps failing at copying the database: that means the
+  database is damaged, and updates wait until it is repaired.
+
+Copies are only made before an update and stay on the same disk, so include the
+server in your regular backups too.
 
 The app is exposed on port `3000`. Weight data lives in the named Docker volume
 `center-mass-data`, mounted at `/app/data`, so container replacement does not
-remove it.
+remove it. To build the image yourself, run `docker compose up -d --build`.
 
 For access beyond your trusted local network, put the app behind a reverse proxy
 with HTTPS and add authentication before exposing it publicly.
@@ -67,5 +118,4 @@ data/                   Local SQLite database (gitignored)
 ```
 
 Weights are stored internally in kilograms. Unit preferences, authentication,
-imports/exports, and backups are intentionally left as future application
-features.
+and imports/exports are intentionally left as future application features.

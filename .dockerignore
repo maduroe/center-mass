@@ -1,6 +1,9 @@
 .git
+.github
+.claude
 .next
 node_modules
 data
+backups
 .env*
 npm-debug.log*
