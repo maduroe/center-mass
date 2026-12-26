@@ -48,6 +48,13 @@ Merging to `main` publishes a new Docker image through
 [GitHub Actions](.github/workflows/ci.yml). The server checks for it every 5
 minutes, saves a copy of the database in `backups/`, and restarts the app.
 
+An unprivileged Proxmox container needs two options before Docker works in it. Set
+them on the Proxmox host, then restart the container:
+
+```bash
+pct set <id> --features nesting=1,keyctl=1
+```
+
 To set it up on a server with Docker and its Compose plugin, as root:
 
 ```bash
@@ -69,8 +76,9 @@ Packages → center-mass → Package settings → Change visibility.
 - Already running with Docker Compose from a checkout of this repository: run
   `git pull` in that folder and use it instead of `/opt/center-mass`, so the app
   keeps its data.
-- Running without Docker: stop the app, and copy its database after cloning and
-  before the first update:
+- Running without Docker: clone the repository, or run `git pull` if it is already
+  there. Then stop the app and copy its database, once, before the first update.
+  Recent entries can be in `center-mass.db-wal` only, so copy all the files:
 
   ```bash
   cd /opt/center-mass
