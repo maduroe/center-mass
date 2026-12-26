@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { average, withRollingAverage } from "./rolling-average";
+import { average, mergeSameDay, withRollingAverage } from "./rolling-average";
 
 describe("average", () => {
   it("averages all values", () => {
@@ -20,8 +20,23 @@ describe("average", () => {
   });
 });
 
+describe("mergeSameDay", () => {
+  it("averages weigh-ins that share a date", () => {
+    expect(
+      mergeSameDay([
+        { measuredOn: "2026-01-01", weightKg: 80 },
+        { measuredOn: "2026-01-01", weightKg: 81 },
+        { measuredOn: "2026-01-02", weightKg: 82 },
+      ]),
+    ).toEqual([
+      { measuredOn: "2026-01-01", weightKg: 80.5 },
+      { measuredOn: "2026-01-02", weightKg: 82 },
+    ]);
+  });
+});
+
 describe("withRollingAverage", () => {
-  it("uses the available values until the window is full", () => {
+  it("uses the available days until the window is full", () => {
     const points = [
       { measuredOn: "2026-01-01", weightKg: 80 },
       { measuredOn: "2026-01-02", weightKg: 82 },
@@ -34,6 +49,34 @@ describe("withRollingAverage", () => {
     );
 
     expect(rollingAverages).toEqual([80, 81, 81, 248 / 3]);
+  });
+
+  it("only looks back the given number of calendar days", () => {
+    const points = [
+      { measuredOn: "2026-01-01", weightKg: 90 },
+      { measuredOn: "2026-01-02", weightKg: 88 },
+      { measuredOn: "2026-01-20", weightKg: 80 },
+      { measuredOn: "2026-01-22", weightKg: 82 },
+    ];
+
+    const rollingAverages = withRollingAverage(points, 7).map(
+      (point) => point.rollingAverageKg,
+    );
+
+    expect(rollingAverages).toEqual([90, 89, 80, 81]);
+  });
+
+  it("counts a day with several weigh-ins once", () => {
+    const points = [
+      { measuredOn: "2026-01-01", weightKg: 80 },
+      { measuredOn: "2026-01-02", weightKg: 84 },
+      { measuredOn: "2026-01-02", weightKg: 84 },
+    ];
+
+    expect(withRollingAverage(points, 7)).toEqual([
+      { measuredOn: "2026-01-01", weightKg: 80, rollingAverageKg: 80 },
+      { measuredOn: "2026-01-02", weightKg: 84, rollingAverageKg: 82 },
+    ]);
   });
 
   it("rejects invalid window sizes", () => {

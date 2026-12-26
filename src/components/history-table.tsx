@@ -1,6 +1,10 @@
+"use client";
+
+import { useState, useTransition } from "react";
 import { Scale } from "lucide-react";
 
-import { removeWeightEntry } from "@/app/actions";
+import { removeWeightEntry, undoRemoveWeightEntry } from "@/app/actions";
+import { EditEntryDialog } from "@/components/edit-entry-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -17,15 +21,79 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { UndoDeleteNotice } from "@/components/undo-delete-notice";
 import type { WeightEntry } from "@/db/weights";
+import { formatDate } from "@/lib/dates";
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-  }).format(new Date(`${value}T00:00:00`));
-}
+const connectionError = "That didn't work. Check your connection and try again.";
 
 export function HistoryTable({ entries }: { entries: WeightEntry[] }) {
+  // Deleted during this visit, most recent last. Undo works back through them.
+  const [deleted, setDeleted] = useState<WeightEntry[]>([]);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  function handleDelete(id: number) {
+    setError("");
+    startTransition(async () => {
+      try {
+        const entry = await removeWeightEntry(id);
+
+        if (entry) {
+          setDeleted((current) => [...current, entry]);
+        }
+      } catch {
+        setError(connectionError);
+      }
+    });
+  }
+
+  function handleUndo() {
+    const entry = deleted.at(-1);
+
+    if (!entry) {
+      return;
+    }
+
+    setError("");
+    startTransition(async () => {
+      try {
+        await undoRemoveWeightEntry(entry);
+        setDeleted((current) => current.filter(({ id }) => id !== entry.id));
+      } catch {
+        setError(connectionError);
+      }
+    });
+  }
+
+  function handleDismiss() {
+    setDeleted([]);
+    setError("");
+  }
+
+  return (
+    <>
+      <EntryRows entries={entries} pending={pending} onDelete={handleDelete} />
+      <UndoDeleteNotice
+        entry={deleted.at(-1)}
+        error={error}
+        pending={pending}
+        onUndo={handleUndo}
+        onDismiss={handleDismiss}
+      />
+    </>
+  );
+}
+
+function EntryRows({
+  entries,
+  pending,
+  onDelete,
+}: {
+  entries: WeightEntry[];
+  pending: boolean;
+  onDelete: (id: number) => void;
+}) {
   if (entries.length === 0) {
     return (
       <Empty className="min-h-80">
@@ -46,10 +114,10 @@ export function HistoryTable({ entries }: { entries: WeightEntry[] }) {
     <Table>
         <TableHeader className="bg-muted/45">
           <TableRow>
-            <TableHead className="h-12 px-5">Date</TableHead>
-            <TableHead className="h-12 px-5">Weight</TableHead>
-            <TableHead className="h-12 px-5">Note</TableHead>
-            <TableHead className="h-12 px-5 text-right">
+            <TableHead className="h-12 px-3 sm:px-5">Date</TableHead>
+            <TableHead className="h-12 px-3 sm:px-5">Weight</TableHead>
+            <TableHead className="hidden h-12 px-5 sm:table-cell">Note</TableHead>
+            <TableHead className="h-12 px-3 text-right sm:px-5">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
@@ -57,24 +125,38 @@ export function HistoryTable({ entries }: { entries: WeightEntry[] }) {
         <TableBody>
           {entries.map((entry) => (
             <TableRow key={entry.id}>
-              <TableCell className="px-5 py-4">
-                {formatDate(entry.measuredOn)}
+              <TableCell className="px-3 py-4 whitespace-normal sm:px-5">
+                {formatDate(entry.measuredOn, { dateStyle: "medium" })}
+                {entry.note && (
+                  <span className="mt-1 block text-xs text-muted-foreground sm:hidden">
+                    {entry.note}
+                  </span>
+                )}
               </TableCell>
-              <TableCell className="px-5 py-4 font-semibold">
+              <TableCell className="px-3 py-4 font-semibold sm:px-5">
                 {entry.weightKg.toFixed(1)} kg
               </TableCell>
-              <TableCell className="min-w-60 px-5 py-4 whitespace-normal">
+              <TableCell className="hidden min-w-60 px-5 py-4 whitespace-normal sm:table-cell">
                 {entry.note || (
                   <span className="text-muted-foreground">None</span>
                 )}
               </TableCell>
-              <TableCell className="px-5 py-4 text-right">
-                <form action={removeWeightEntry}>
-                  <input type="hidden" name="id" value={entry.id} />
-                  <Button variant="ghost" size="sm" type="submit">
+              <TableCell className="px-3 py-4 text-right sm:px-5">
+                <div className="flex justify-end gap-1">
+                  <EditEntryDialog entry={entry}>
+                    <Button variant="ghost" size="sm">
+                      Edit
+                    </Button>
+                  </EditEntryDialog>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() => onDelete(entry.id)}
+                  >
                     Delete
                   </Button>
-                </form>
+                </div>
               </TableCell>
             </TableRow>
           ))}
