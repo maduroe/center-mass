@@ -3,11 +3,20 @@ import "server-only";
 import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
-const databasePath =
-  process.env.DATABASE_PATH ?? path.join(process.cwd(), "data", "center-mass.db");
+// `next build` loads this module in several workers at once, which can fail
+// with "database is locked" on a new file. Every page renders on request, so
+// the build never needs real data.
+const isBuild = process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD;
+const databasePath = isBuild
+  ? ":memory:"
+  : (process.env.DATABASE_PATH ??
+    path.join(process.cwd(), "data", "center-mass.db"));
 
-fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+if (!isBuild) {
+  fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+}
 
 const globalForDatabase = globalThis as unknown as {
   centerMassDatabase?: Database.Database;
