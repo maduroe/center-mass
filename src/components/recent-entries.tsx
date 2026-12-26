@@ -1,5 +1,7 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Pencil } from "lucide-react";
 
+import { EditEntryDialog } from "@/components/edit-entry-dialog";
+import { Button } from "@/components/ui/button";
 import type { WeightEntry } from "@/db/weights";
 import { formatDate } from "@/lib/dates";
 import { recentWithChange } from "@/lib/recent-entries";
@@ -76,11 +78,23 @@ export function RecentEntries({
               </p>
             )}
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-0.5">
-            <span className="text-sm font-semibold tabular-nums">
-              {entry.weightKg.toFixed(1)} kg
-            </span>
-            <Change changeKg={entry.changeKg} />
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex flex-col items-end gap-0.5">
+              <span className="text-sm font-semibold tabular-nums">
+                {entry.weightKg.toFixed(1)} kg
+              </span>
+              <Change changeKg={entry.changeKg} />
+            </div>
+            <EditEntryDialog entry={entry}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="-mr-2 text-muted-foreground"
+                aria-label={`Edit weigh-in from ${formatDate(entry.measuredOn, { month: "long", day: "numeric" })}`}
+              >
+                <Pencil />
+              </Button>
+            </EditEntryDialog>
           </div>
         </li>
       ))}

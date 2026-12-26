@@ -32,3 +32,13 @@ export const settingsSchema = z.object({
 });
 
 export const entryIdSchema = z.coerce.number().int().positive();
+
+// Checks only the shape: an entry saved under older, looser rules must still
+// be restorable after it is deleted.
+export const deletedEntrySchema = z.object({
+  id: z.number().int().positive(),
+  measuredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  weightKg: z.number().positive(),
+  note: z.string(),
+  createdAt: z.string().min(1),
+});

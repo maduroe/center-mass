@@ -62,8 +62,45 @@ export function countEntriesOn(measuredOn: string): number {
   return row.count;
 }
 
-export function deleteWeightEntry(id: number): void {
-  database.prepare("DELETE FROM weight_entries WHERE id = ?").run(id);
+/** Returns false when the entry no longer exists. */
+export function updateWeightEntry(input: {
+  id: number;
+  measuredOn: string;
+  weightKg: number;
+  note: string;
+}): boolean {
+  const result = database
+    .prepare(
+      `UPDATE weight_entries
+       SET measured_on = @measuredOn, weight_kg = @weightKg, note = @note
+       WHERE id = @id`,
+    )
+    .run(input);
+
+  return result.changes > 0;
+}
+
+/** Returns the removed entry so it can be restored, or null if it was gone. */
+export function deleteWeightEntry(id: number): WeightEntry | null {
+  const row = database
+    .prepare(
+      `DELETE FROM weight_entries WHERE id = ?
+       RETURNING id, measured_on, weight_kg, note, created_at`,
+    )
+    .get(id) as WeightEntryRow | undefined;
+
+  return row ? fromRow(row) : null;
+}
+
+/** Puts a deleted entry back unchanged. Restoring it twice does nothing. */
+export function restoreWeightEntry(entry: WeightEntry): void {
+  database
+    .prepare(
+      `INSERT INTO weight_entries (id, measured_on, weight_kg, note, created_at)
+       VALUES (@id, @measuredOn, @weightKg, @note, @createdAt)
+       ON CONFLICT (id) DO NOTHING`,
+    )
+    .run(entry);
 }
 
 export function getRollingWindowSize(): number {

@@ -52,12 +52,15 @@ export function utcToday(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** Formats a calendar date without letting the local time zone shift it. */
+/**
+ * Formats a calendar date without letting the local time zone shift it. The
+ * locale is fixed so the server and every browser render the same text.
+ */
 export function formatDate(
   isoDate: string,
   options: Intl.DateTimeFormatOptions,
 ): string {
-  return new Intl.DateTimeFormat(undefined, { ...options, timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(
     new Date(`${isoDate}T00:00:00Z`),
   );
 }
