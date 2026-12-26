@@ -54,6 +54,14 @@ export function createWeightEntry(input: {
     .run(input);
 }
 
+export function countEntriesOn(measuredOn: string): number {
+  const row = database
+    .prepare("SELECT COUNT(*) AS count FROM weight_entries WHERE measured_on = ?")
+    .get(measuredOn) as { count: number };
+
+  return row.count;
+}
+
 export function deleteWeightEntry(id: number): void {
   database.prepare("DELETE FROM weight_entries WHERE id = ?").run(id);
 }

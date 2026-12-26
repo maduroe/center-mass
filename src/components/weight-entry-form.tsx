@@ -1,15 +1,38 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useRef } from "react";
+
 import { addWeightEntry } from "@/app/actions";
+import { FormMessage, initialFormState } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+import { useToday } from "@/lib/use-today";
 
 export function WeightEntryForm() {
+  const today = useToday();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, formAction, pending] = useActionState(
+    addWeightEntry,
+    initialFormState,
+  );
+
+  // Clear the fields only after a successful save, so a rejected entry keeps
+  // what was typed.
+  useEffect(() => {
+    if (state.status === "success") {
+      formRef.current?.reset();
+    }
+  }, [state]);
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
   return (
-    <form action={addWeightEntry} className="grid gap-5">
+    <form ref={formRef} onSubmit={handleSubmit} className="grid gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2">
           <Label htmlFor="measuredOn">Date</Label>
@@ -17,7 +40,8 @@ export function WeightEntryForm() {
             id="measuredOn"
             name="measuredOn"
             type="date"
-            defaultValue={today()}
+            defaultValue={today}
+            max={today}
             className="h-10"
             required
           />
@@ -31,6 +55,7 @@ export function WeightEntryForm() {
             type="text"
             inputMode="decimal"
             pattern="[0-9]+([.,][0-9]+)?"
+            title="A number like 80.5 or 80,5"
             placeholder="80.5"
             className="h-10"
             required
@@ -52,9 +77,12 @@ export function WeightEntryForm() {
         />
       </div>
 
-      <Button type="submit" size="lg" className="w-fit">
-        Save weight
-      </Button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button type="submit" size="lg" className="w-fit" disabled={pending}>
+          {pending ? "Saving…" : "Save weight"}
+        </Button>
+        <FormMessage state={state} />
+      </div>
     </form>
   );
 }

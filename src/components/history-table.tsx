@@ -18,12 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { WeightEntry } from "@/db/weights";
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-  }).format(new Date(`${value}T00:00:00`));
-}
+import { formatDate } from "@/lib/dates";
 
 export function HistoryTable({ entries }: { entries: WeightEntry[] }) {
   if (entries.length === 0) {
@@ -46,10 +41,10 @@ export function HistoryTable({ entries }: { entries: WeightEntry[] }) {
     <Table>
         <TableHeader className="bg-muted/45">
           <TableRow>
-            <TableHead className="h-12 px-5">Date</TableHead>
-            <TableHead className="h-12 px-5">Weight</TableHead>
-            <TableHead className="h-12 px-5">Note</TableHead>
-            <TableHead className="h-12 px-5 text-right">
+            <TableHead className="h-12 px-3 sm:px-5">Date</TableHead>
+            <TableHead className="h-12 px-3 sm:px-5">Weight</TableHead>
+            <TableHead className="hidden h-12 px-5 sm:table-cell">Note</TableHead>
+            <TableHead className="h-12 px-3 text-right sm:px-5">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
@@ -57,18 +52,23 @@ export function HistoryTable({ entries }: { entries: WeightEntry[] }) {
         <TableBody>
           {entries.map((entry) => (
             <TableRow key={entry.id}>
-              <TableCell className="px-5 py-4">
-                {formatDate(entry.measuredOn)}
+              <TableCell className="px-3 py-4 whitespace-normal sm:px-5">
+                {formatDate(entry.measuredOn, { dateStyle: "medium" })}
+                {entry.note && (
+                  <span className="mt-1 block text-xs text-muted-foreground sm:hidden">
+                    {entry.note}
+                  </span>
+                )}
               </TableCell>
-              <TableCell className="px-5 py-4 font-semibold">
+              <TableCell className="px-3 py-4 font-semibold sm:px-5">
                 {entry.weightKg.toFixed(1)} kg
               </TableCell>
-              <TableCell className="min-w-60 px-5 py-4 whitespace-normal">
+              <TableCell className="hidden min-w-60 px-5 py-4 whitespace-normal sm:table-cell">
                 {entry.note || (
                   <span className="text-muted-foreground">None</span>
                 )}
               </TableCell>
-              <TableCell className="px-5 py-4 text-right">
+              <TableCell className="px-3 py-4 text-right sm:px-5">
                 <form action={removeWeightEntry}>
                   <input type="hidden" name="id" value={entry.id} />
                   <Button variant="ghost" size="sm" type="submit">

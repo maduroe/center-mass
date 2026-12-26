@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { ChartNoAxesCombined } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import {
   ChartConfig,
   ChartContainer,
@@ -34,12 +35,17 @@ import {
 import {
   chartRanges,
   type ChartRange,
+  dayTicks,
   filterPointsByRange,
+  rangeDomain,
 } from "@/lib/chart-range";
+import { formatDate, fromDayNumber, toDayNumber } from "@/lib/dates";
 import type { WeightPointWithAverage } from "@/lib/rolling-average";
+import { useToday } from "@/lib/use-today";
+import { weightAxis } from "@/lib/weight-axis";
 
 type ChartPoint = WeightPointWithAverage & {
-  label: string;
+  day: number;
 };
 
 const chartConfig = {
@@ -53,14 +59,6 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-function shortDate(value: string, includeYear: boolean): string {
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    year: includeYear ? "2-digit" : undefined,
-  }).format(new Date(`${value}T00:00:00`));
-}
-
 export function WeightChart({
   points,
   windowSize,
@@ -68,6 +66,7 @@ export function WeightChart({
   points: WeightPointWithAverage[];
   windowSize: number;
 }) {
+  const today = useToday();
   const [range, setRange] = useState<ChartRange>("90d");
 
   if (points.length === 0) {
@@ -85,32 +84,37 @@ export function WeightChart({
     );
   }
 
-  const visiblePoints = filterPointsByRange(points, range);
-  const firstYear = visiblePoints[0].measuredOn.slice(0, 4);
-  const lastYear = visiblePoints.at(-1)!.measuredOn.slice(0, 4);
-  const includeYear = firstYear !== lastYear;
+  const visiblePoints = filterPointsByRange(points, range, today);
+  const domain = rangeDomain(visiblePoints, range, today);
+  const includeYear =
+    fromDayNumber(domain[0]).slice(0, 4) !== fromDayNumber(domain[1]).slice(0, 4);
+  const tickLabel = (day: number) =>
+    formatDate(fromDayNumber(day), {
+      month: "short",
+      day: "numeric",
+      year: includeYear ? "2-digit" : undefined,
+    });
   const data: ChartPoint[] = visiblePoints.map((point) => ({
     ...point,
-    label: shortDate(point.measuredOn, includeYear),
+    day: toDayNumber(point.measuredOn),
   }));
-  const weights = visiblePoints.flatMap((point) => [
-    point.weightKg,
-    point.rollingAverageKg,
-  ]);
-  const minimum = Math.floor(Math.min(...weights) - 1);
-  const maximum = Math.ceil(Math.max(...weights) + 1);
+  const yAxis = weightAxis(
+    visiblePoints.flatMap((point) => [point.weightKg, point.rollingAverageKg]),
+  );
+  const lastWeighIn = points.at(-1)!.measuredOn;
 
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between gap-4">
         <p className="text-xs text-muted-foreground">
-          Showing {visiblePoints.length} of {points.length} measurements
+          Showing {visiblePoints.length} of {points.length}{" "}
+          {points.length === 1 ? "day" : "days"} with weigh-ins
         </p>
         <Select
           value={range}
           onValueChange={(value) => setRange(value as ChartRange)}
         >
-          <SelectTrigger className="w-40" aria-label="X-axis range">
+          <SelectTrigger className="w-40" aria-label="Time range">
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
@@ -123,73 +127,104 @@ export function WeightChart({
         </Select>
       </div>
 
-      <ChartContainer
-        config={chartConfig}
-        className="h-80 w-full aspect-auto sm:h-96"
-      >
-        <LineChart
-          accessibilityLayer
-          data={data}
-          margin={{ top: 12, right: 16, left: -12, bottom: 0 }}
+      {visiblePoints.length === 0 ? (
+        <Empty className="h-80 border sm:h-96">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ChartNoAxesCombined />
+            </EmptyMedia>
+            <EmptyDescription>
+              No weigh-ins in this period. Your last one was on{" "}
+              {formatDate(lastWeighIn, { dateStyle: "medium" })}.
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button variant="secondary" onClick={() => setRange("all")}>
+            Show all time
+          </Button>
+        </Empty>
+      ) : (
+        <ChartContainer
+          config={chartConfig}
+          className="h-80 w-full aspect-auto sm:h-96"
         >
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="label"
-            axisLine={false}
-            tickLine={false}
-            tickMargin={10}
-            minTickGap={28}
-            interval="preserveStartEnd"
-          />
-          <YAxis
-            domain={[minimum, maximum]}
-            axisLine={false}
-            tickLine={false}
-            unit=" kg"
-          />
-          <ChartTooltip
-            cursor={false}
-            content={
-              <ChartTooltipContent
-                labelFormatter={(_, payload) =>
-                  payload[0]?.payload.measuredOn ?? ""
-                }
-                formatter={(value, name) => (
-                  <div className="flex min-w-40 items-center justify-between gap-4">
-                    <span className="text-muted-foreground">
-                      {name === "weightKg"
-                        ? "Weight"
-                        : `${windowSize}-entry average`}
-                    </span>
-                    <span className="font-mono font-medium tabular-nums text-foreground">
-                      {Number(value).toFixed(1)} kg
-                    </span>
-                  </div>
-                )}
-              />
-            }
-          />
-          <ChartLegend
-            content={<ChartLegendContent />}
-          />
-          <Line
-            type="monotone"
-            dataKey="weightKg"
-            stroke="var(--color-weightKg)"
-            strokeWidth={2}
-            dot={{ r: 3, fill: "var(--card)", strokeWidth: 2 }}
-            activeDot={{ r: 5 }}
-          />
-          <Line
-            type="monotone"
-            dataKey="rollingAverageKg"
-            stroke="var(--color-rollingAverageKg)"
-            strokeWidth={3}
-            dot={false}
-            activeDot={{ r: 5 }}
-          />
-        </LineChart>
-      </ChartContainer>
+          <LineChart
+            accessibilityLayer
+            data={data}
+            margin={{ top: 12, right: 16, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid vertical={false} />
+            <XAxis
+              dataKey="day"
+              type="number"
+              scale="time"
+              domain={domain}
+              ticks={dayTicks(domain)}
+              tickFormatter={tickLabel}
+              axisLine={false}
+              tickLine={false}
+              tickMargin={10}
+              minTickGap={16}
+            />
+            <YAxis
+              domain={yAxis.domain}
+              ticks={yAxis.ticks}
+              tickFormatter={(value: number) =>
+                `${value.toFixed(yAxis.decimals)} kg`
+              }
+              axisLine={false}
+              tickLine={false}
+              width={yAxis.decimals > 0 ? 64 : 52}
+            />
+            <ChartTooltip
+              cursor={false}
+              content={
+                <ChartTooltipContent
+                  labelFormatter={(_, payload) => {
+                    const measuredOn = payload[0]?.payload.measuredOn;
+                    return measuredOn
+                      ? formatDate(measuredOn, {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "";
+                  }}
+                  formatter={(value, name) => (
+                    <div className="flex min-w-40 items-center justify-between gap-4">
+                      <span className="text-muted-foreground">
+                        {name === "weightKg"
+                          ? "Weight"
+                          : `${windowSize}-day average`}
+                      </span>
+                      <span className="font-mono font-medium tabular-nums text-foreground">
+                        {Number(value).toFixed(1)} kg
+                      </span>
+                    </div>
+                  )}
+                />
+              }
+            />
+            <ChartLegend content={<ChartLegendContent />} />
+            <Line
+              type="linear"
+              dataKey="weightKg"
+              stroke="var(--color-weightKg)"
+              strokeWidth={2}
+              dot={{ r: 3, fill: "var(--card)", strokeWidth: 2 }}
+              activeDot={{ r: 5 }}
+            />
+            <Line
+              type="monotone"
+              dataKey="rollingAverageKg"
+              stroke="var(--color-rollingAverageKg)"
+              strokeWidth={3}
+              dot={false}
+              activeDot={{ r: 5 }}
+            />
+          </LineChart>
+        </ChartContainer>
+      )}
     </div>
   );
 }
